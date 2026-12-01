@@ -18,7 +18,7 @@ description: |
   machines (from the openbao snap).
 links:
   website:
-    - https://openbao.org
+    - https://canonical.com/juju/docs/openbao/en/latest/
   source:
     - https://github.com/canonical/openbao-omnicraft
   issues:
