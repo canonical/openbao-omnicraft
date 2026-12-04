@@ -42,7 +42,7 @@ parts:
       install -D -m755 bin/bao $CRAFT_PART_INSTALL/bin/bao
 
     build-snaps:
-      - go/latest/stable
+      - go/1.26/stable
     build-packages:
       - make
       - nodejs
