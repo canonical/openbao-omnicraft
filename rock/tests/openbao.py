@@ -5,7 +5,7 @@
 """Contains all the specificities to communicate with OpenBao through its API."""
 
 import logging
-from typing import List, Tuple
+from typing import Any, Dict, List, Tuple
 
 import hvac  # type: ignore[import]
 import requests  # type: ignore[import]
@@ -60,3 +60,7 @@ class OpenBao:
     def set_token(self, token: str) -> None:
         """Set the OpenBao token for authentication."""
         self._client.token = token
+
+    def get_seal_status(self) -> Dict[str, Any]:
+        """Return the seal status response from OpenBao."""
+        return self._client.sys.read_seal_status()

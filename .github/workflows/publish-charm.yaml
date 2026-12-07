@@ -42,7 +42,7 @@ jobs:
         with:
           credentials: ${{ secrets.CHARMCRAFT_STORE_CREDENTIALS }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          channel: latest/edge
+          channel: 2/edge
           destructive-mode: false
           charm-path: charm
           built-charm-path: ${{ steps.charms.outputs.paths }}
