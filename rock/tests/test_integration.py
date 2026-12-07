@@ -5,8 +5,10 @@
 """Integration tests to validate that the OpenBao ROCK works as expected."""
 
 import logging
+import re
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 import requests
@@ -65,3 +67,33 @@ def test_given_vault_container_running_when_initialize_then_properly_responds_to
 
     assert vault.is_initialized()
     assert not vault.is_sealed()
+
+
+def _expected_rock_version() -> str:
+    """Read the expected OpenBao version from rockcraft.yaml without a leading 'v'."""
+    rockcraft_yaml = (Path(__file__).resolve().parent.parent / "rockcraft.yaml").read_text()
+    match = re.search(r'^version:\s*["\']?v?([^"\'\s]+)', rockcraft_yaml, re.MULTILINE)
+    assert match is not None, "Could not parse version from rockcraft.yaml"
+    return match.group(1)
+
+
+def test_given_vault_container_running_when_checking_seal_status_then_version_matches_rockcraft(
+    run_container,
+):
+    """Validate that OpenBao reports the injected version from rockcraft.yaml."""
+    vault = OpenBao("http://localhost:8200")
+    wait_for_vault_to_be_available()
+
+    status = vault.get_seal_status()
+    assert status["version"] == _expected_rock_version()
+
+
+def test_given_vault_container_running_when_checking_seal_status_then_storage_type_is_pebbledb(
+    run_container,
+):
+    """Validate that OpenBao uses the pebbledb storage backend by default."""
+    vault = OpenBao("http://localhost:8200")
+    wait_for_vault_to_be_available()
+
+    status = vault.get_seal_status()
+    assert status["storage_type"] == "pebbledb"
