@@ -18,12 +18,12 @@ description: |
   machines (from the openbao snap).
 links:
   website:
-    - https://canonical-openbao-charms.readthedocs-hosted.com
+    - https://canonical.com/juju/docs/openbao/en/latest/
   source:
     - https://github.com/canonical/openbao-omnicraft
   issues:
     - https://github.com/canonical/openbao-omnicraft/issues
-  documentation: https://discourse.charmhub.io/t/openbao-operator-machine/12983
+  documentation: https://discourse.charmhub.io/t/openbao-operator-documentation/21109
   contact: https://matrix.to/#/!yAkGlrYcBFYzYRvOlQ:ubuntu.com?via=ubuntu.com&via=matrix.org&via=mozilla.org
 
 assumes:
