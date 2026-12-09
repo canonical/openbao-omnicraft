@@ -227,6 +227,18 @@ class TestCharmCollectUnitStatus(OpenBaoCharmFixtures):
 
         assert self.collect_status(state_in) == ActiveStatus()
 
+    def test_given_openbao_pki_relation_and_pki_role_not_created_when_collect_unit_status_then_status_is_waiting(
+        self,
+    ):
+        self.set_openbao_ready(is_pki_role_created=False)
+        pki_relation = testing.Relation(endpoint="openbao-pki", interface="tls-certificates")
+
+        state_in = self.ready_state(pki_relation, config={"pki_ca_common_name": "domain.com"})
+
+        assert self.collect_status(state_in) == WaitingStatus(
+            "Waiting for the PKI secrets engine to be configured"
+        )
+
     # Kubernetes resource limits
 
     @k8s_only

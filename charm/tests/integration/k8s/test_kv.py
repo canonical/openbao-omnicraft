@@ -67,6 +67,10 @@ def test_given_openbao_kv_requirer_deployed_when_openbao_kv_relation_created_the
                     for app in [APPLICATION_NAME, OPENBAO_KV_REQUIRER_1_APPLICATION_NAME]
                     for u in s.apps[app].units.values()
                 )
+                and all(
+                    u.workload_status.message == "OpenBao KV credentials received"
+                    for u in s.apps[OPENBAO_KV_REQUIRER_1_APPLICATION_NAME].units.values()
+                )
             ),
             timeout=SHORT_TIMEOUT,
         )
@@ -159,6 +163,10 @@ def test_given_multiple_kv_requirers_related_when_secrets_created_then_secrets_c
                     u.juju_status.current == "idle"
                     for app in [APPLICATION_NAME, OPENBAO_KV_REQUIRER_2_APPLICATION_NAME]
                     for u in s.apps[app].units.values()
+                )
+                and all(
+                    u.workload_status.message == "OpenBao KV credentials received"
+                    for u in s.apps[OPENBAO_KV_REQUIRER_2_APPLICATION_NAME].units.values()
                 )
             ),
             timeout=SHORT_TIMEOUT,

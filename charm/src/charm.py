@@ -380,6 +380,13 @@ class OpenBaoCharm(CharmBase):
             return BlockedStatus("Please authorize charm (see `authorize-charm` action)")
         if not openbao.is_active_or_standby():
             return WaitingStatus("Waiting for openbao to finish raft leader election")
+        pki_config_needed = self.juju_facade.relation_exists(
+            TLS_CERTIFICATES_PKI_RELATION_NAME
+        ) or self.juju_facade.relation_exists(PKI_RELATION_NAME)
+        if pki_config_needed and not openbao.is_pki_role_created(
+            role=PKI_ROLE_NAME, mount=PKI_MOUNT
+        ):
+            return WaitingStatus("Waiting for the PKI secrets engine to be configured")
         return ActiveStatus()
 
     def _get_config_error(self) -> str | None:

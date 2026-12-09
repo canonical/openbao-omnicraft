@@ -177,6 +177,7 @@ class OpenBaoCharmFixtures:
             "is_active": True,
             "is_active_or_standby": True,
             "is_raft_cluster_healthy": True,
+            "is_pki_role_created": True,
             **overrides,
         }
         for method, value in returns.items():

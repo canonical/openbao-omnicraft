@@ -18,6 +18,8 @@ from config import (
     SELF_SIGNED_CERTIFICATES_APPLICATION_NAME,
 )
 from cryptography import x509
+from cryptography.x509.oid import NameOID
+from hvac.exceptions import InvalidPath
 from lightkube.core.client import Client as KubernetesClient
 from lightkube.resources.core_v1 import Pod
 from openbao_helpers import OpenBao
@@ -139,12 +141,21 @@ def get_model_secret_id(juju: jubilant.Juju, label: str) -> str:
 def get_openbao_pki_intermediate_ca_common_name(root_token: str, endpoint: str, mount: str) -> str:
     client = hvac.Client(url=f"https://{endpoint}:8200", verify=False)
     client.token = root_token
-    ca_cert = client.secrets.pki.read_ca_certificate(mount_point=mount)
-    assert ca_cert, "No CA certificate found"
-    loaded_certificate = x509.load_pem_x509_certificate(ca_cert.encode("utf-8"))
-    return str(
-        loaded_certificate.subject.get_attributes_for_oid(x509.oid.NameOID.COMMON_NAME)[0].value  # type: ignore[reportAttributeAccessIssue]
-    )
+    timeout = 300
+    t0 = time.time()
+    while time.time() < t0 + timeout:
+        try:
+            ca_cert = client.secrets.pki.read_ca_certificate(mount_point=mount)
+        except InvalidPath:
+            ca_cert = None
+        if ca_cert:
+            loaded_certificate = x509.load_pem_x509_certificate(ca_cert.encode("utf-8"))
+            return str(
+                loaded_certificate.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
+            )
+        logger.debug("PKI CA certificate is not yet available. Waiting...")
+        time.sleep(5)
+    raise TimeoutError("Timed out waiting for the PKI CA certificate.")
 
 
 def revoke_token(token_to_revoke: str, root_token: str, endpoint: str):

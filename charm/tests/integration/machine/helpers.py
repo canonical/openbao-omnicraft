@@ -27,6 +27,8 @@ from config import (
     SHORT_TIMEOUT,
 )
 from cryptography import x509
+from cryptography.x509.oid import NameOID
+from hvac.exceptions import InvalidPath
 from openbao_helpers import OpenBao
 
 logger = logging.getLogger(__name__)
@@ -278,7 +280,17 @@ def deploy_openbao(
         channel=channel,
         revision=revision,
         constraints={"arch": _get_arch()},
+        force=charm_path is not None and needs_force_to_deploy_openbao(juju),
     )
+
+
+def needs_force_to_deploy_openbao(juju: jubilant.Juju) -> bool:
+    """Return whether deploying the OpenBao charm on this machine model needs `--force`.
+
+    Juju 4 rejects charms that declare containers on machine models unless forced, which
+    includes the universal OpenBao charm.
+    """
+    return juju.status().model.version.startswith("4.")
 
 
 def deploy_openbao_and_wait(
@@ -641,11 +653,14 @@ def deploy_if_not_exists(  # noqa: C901
     trust: bool = False,
     constraints: dict | None = None,
     resources: dict | None = None,
+    force: bool = False,
 ) -> None:
     status = juju.status()
     if app_name in status.apps:
         return
     kwargs: dict[str, Any] = {}
+    if force:
+        kwargs["force"] = True
     if config:
         kwargs["config"] = config
     if app_name == APP_NAME or (charm_path and Path(charm_path).name.startswith("openbao_")):
@@ -694,12 +709,21 @@ def get_openbao_pki_intermediate_ca_common_name(
         url=f"https://{unit_address}:8200",
         token=root_token,
     )
-    ca_cert: str = openbao.client.secrets.pki.read_ca_certificate(mount_point=mount)
-    assert ca_cert, "No CA certificate found"
-    loaded_certificate = x509.load_pem_x509_certificate(ca_cert.encode("utf-8"))
-    return str(
-        loaded_certificate.subject.get_attributes_for_oid(x509.NameOID.COMMON_NAME)[0].value
-    )
+    timeout = 300
+    t0 = time.time()
+    while time.time() < t0 + timeout:
+        try:
+            ca_cert = openbao.client.secrets.pki.read_ca_certificate(mount_point=mount)
+        except InvalidPath:
+            ca_cert = None
+        if ca_cert:
+            loaded_certificate = x509.load_pem_x509_certificate(ca_cert.encode("utf-8"))
+            return str(
+                loaded_certificate.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
+            )
+        logger.debug("PKI CA certificate is not yet available. Waiting...")
+        time.sleep(5)
+    raise TimeoutError("Timed out waiting for the PKI CA certificate.")
 
 
 def run_action_on_leader(

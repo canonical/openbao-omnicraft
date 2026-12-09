@@ -323,6 +323,15 @@ def test_given_health_status_returns_5xx_when_is_active_then_return_false(
 
 
 @patch("common.openbao_http.OpenBaoHttp.request")
+def test_given_connection_error_when_is_pki_role_created_then_return_false(
+    patch_request: MagicMock,
+):
+    patch_request.side_effect = requests.exceptions.ConnectionError()
+    openbao = OpenBaoClient(url="http://whatever-url", ca_cert_path="whatever path")
+    assert not openbao.is_pki_role_created(role="role", mount="mount")
+
+
+@patch("common.openbao_http.OpenBaoHttp.request")
 def test_given_connection_error_when_is_active_then_return_false(patch_request: MagicMock):
     patch_request.side_effect = requests.exceptions.ConnectionError()
     openbao = OpenBaoClient(url="http://whatever-url", ca_cert_path="whatever path")
