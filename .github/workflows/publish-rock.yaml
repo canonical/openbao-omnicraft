@@ -33,7 +33,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_CREDENTIALS }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install rockcraft
         run: |

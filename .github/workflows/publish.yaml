@@ -127,5 +127,8 @@ jobs:
     if: needs.resolve-source.outputs.charm == 'true'
     uses: ./.github/workflows/publish-charm.yaml
     secrets: inherit
+    permissions:
+      actions: read
+      contents: write
     with:
       source-run-id: ${{ needs.resolve-source.outputs.run-id }}
