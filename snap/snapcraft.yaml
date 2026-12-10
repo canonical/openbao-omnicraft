@@ -4,7 +4,7 @@ summary: The Snap for OpenBao
 description: |
   A snap for Openbao, a community-driven fork of Vault managed by the Linux Foundation.
 
-version: "v2.7.2"
+version: "v2.7.3"
 base: core26
 source-code: https://github.com/openbao/openbao
 issues: https://github.com/canonical/openbao-omnicraft/issues
@@ -57,15 +57,13 @@ parts:
       corepack enable pnpm
 
       VERSION="$(git describe --tags --abbrev=0 | sed 's/^v//')"
-      # OpenBao >=2.7 moved the version package to .../v2/internal/version.
-      # scripts/build.sh already sets GitCommit/CommitDate; we only need fullVersion.
       export LD_FLAGS="-X github.com/openbao/openbao/v2/internal/version.fullVersion=${VERSION}"
 
       make static-dist bin
       install -D -m755 bin/bao $SNAPCRAFT_PART_INSTALL/bin/bao
 
     build-snaps:
-      - go/1.26/stable
+      - go/1.27/stable
     build-packages:
       - make
       - nodejs
@@ -81,7 +79,6 @@ parts:
     prime:
       - usr/lib
 
-  # External PKCS#11 KMS plugin
   openbao-kms-pkcs11:
     source: https://github.com/openbao/openbao-plugins.git
     source-tag: kms-pkcs11-v0.1.0
@@ -89,7 +86,7 @@ parts:
     source-depth: 1
     plugin: nil
     build-snaps:
-      - go/1.26/stable
+      - go/1.27/stable
     build-packages:
       - gcc
       - libc6-dev
