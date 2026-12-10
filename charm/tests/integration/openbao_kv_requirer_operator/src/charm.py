@@ -8,12 +8,12 @@ import secrets
 from pathlib import Path
 from typing import Any
 
-from openbao.juju_facade import JujuFacade, NoSuchStorageError
+from openbao.juju_facade import JujuFacade, NoSuchStorageError, TransientJujuError
 from openbao_client import OpenBaoClient
 from ops.charm import ActionEvent, CharmBase, CollectStatusEvent
 from ops.framework import EventBase
 from ops.main import main
-from ops.model import ActiveStatus
+from ops.model import ActiveStatus, WaitingStatus
 
 from charms.vault_k8s.v0.vault_kv import (
     VaultKvConnectedEvent,
@@ -55,6 +55,19 @@ class OpenBaoKVRequirerCharm(CharmBase):
     def _on_collect_unit_status(self, event: CollectStatusEvent):
         # Set on every hook: after a pod restart, Juju leaves the unit in
         # maintenance and does not run install again.
+        if self.model.get_relation("openbao-kv"):
+            try:
+                credentials_received = self.juju_facade.secret_exists(
+                    label=OPENBAO_KV_SECRET_LABEL
+                )
+            except TransientJujuError:
+                credentials_received = False
+            if not credentials_received:
+                event.add_status(WaitingStatus("Waiting for OpenBao KV credentials"))
+                return
+            # A distinct message lets tests wait for the credentials, not the pre-relation status.
+            event.add_status(ActiveStatus("OpenBao KV credentials received"))
+            return
         event.add_status(ActiveStatus())
 
     def _on_kv_connected(self, event: VaultKvConnectedEvent):

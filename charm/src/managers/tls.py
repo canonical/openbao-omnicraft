@@ -184,8 +184,8 @@ class TLSManager(Object):
 
     def _configure_self_signed_certificates(self, _: EventBase) -> None:  # noqa: C901
         """Configure the charm with self signed certificates."""
-        if not self.workload.is_accessible():
-            logger.debug("Workload is not accessible")
+        if not self.workload.is_accessible() or not self.workload.exists(self.tls_directory_path):
+            logger.debug("Workload or its TLS directory is not accessible")
             return
         if self.tls_access:
             logger.warning(

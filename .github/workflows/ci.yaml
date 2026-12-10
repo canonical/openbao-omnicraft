@@ -18,44 +18,62 @@ jobs:
       snap: ${{ steps.changes.outputs.snap }}
       rock: ${{ steps.changes.outputs.rock }}
       charm: ${{ steps.changes.outputs.charm }}
+      snap-ci: ${{ steps.changes.outputs.snap-ci }}
+      rock-ci: ${{ steps.changes.outputs.rock-ci }}
+      charm-ci: ${{ steps.changes.outputs.charm-ci }}
     steps:
       - uses: actions/checkout@v6
       - name: Detect modified subfolders
         id: changes
         uses: dorny/paths-filter@v3
         with:
+          # snap/rock/charm: source changes, recorded in the release manifest and published.
+          # *-ci: also include the workflows building them, so CI changes are tested
+          # without triggering a release.
           filters: |
-            snap:
+            snap: &snap
               - 'snap/**'
-            rock:
+            rock: &rock
               - 'rock/**'
-            charm:
+            charm: &charm
               - 'charm/**'
               - 'snap/**'
               - 'rock/**'
               - 'justfile'
+            snap-ci:
+              - *snap
+              - '.github/workflows/ci.yaml'
+              - '.github/workflows/cd-snap.yaml'
+            rock-ci:
+              - *rock
+              - '.github/workflows/ci.yaml'
+              - '.github/workflows/cd-rock.yaml'
+            charm-ci:
+              - *charm
+              - '.github/workflows/ci.yaml'
+              - '.github/workflows/cd-charm.yaml'
 
   continuous-integration:
     name: code quality and health checks
     needs: changes
     runs-on: ubuntu-26.04
     steps:
-      - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.1.3
+      - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.3.0
         with:
-          workflows-ref: v3.1.3
+          workflows-ref: v3.3.0
       - name: Setup toolchains
         env:
           TOOLCHAINS: python go
         run: just setup
       - name: Charm code quality
-        uses: canonical/identity-credentials-workflows/.github/actions/code-quality@v3.1.3
+        uses: canonical/identity-credentials-workflows/.github/actions/code-quality@v3.3.0
         with:
           working-directory: charm
           python-enabled: "true"
           grafana-enabled: "true"
           grafana-dashboard-file-path: src/grafana_dashboards/openbao.json
       - name: Charm unit tests
-        uses: canonical/identity-credentials-workflows/.github/actions/unit-test@v3.1.3
+        uses: canonical/identity-credentials-workflows/.github/actions/unit-test@v3.3.0
         with:
           working-directory: charm
           python-enabled: "true"
@@ -63,7 +81,7 @@ jobs:
   continuous-delivery-snap:
     name: snap
     needs: [changes, continuous-integration]
-    if: needs.changes.outputs.snap == 'true'
+    if: needs.changes.outputs.snap-ci == 'true'
     uses: ./.github/workflows/cd-snap.yaml
     secrets: inherit
     with:
@@ -72,7 +90,7 @@ jobs:
   continuous-delivery-rock:
     name: rock
     needs: [changes, continuous-integration]
-    if: needs.changes.outputs.rock == 'true'
+    if: needs.changes.outputs.rock-ci == 'true'
     uses: ./.github/workflows/cd-rock.yaml
     secrets: inherit
     with:
@@ -84,7 +102,7 @@ jobs:
     # Runs after the rock, if it was built, so the k8s tests use it.
     if: |
       always() &&
-      needs.changes.outputs.charm == 'true' &&
+      needs.changes.outputs.charm-ci == 'true' &&
       needs.continuous-integration.result == 'success' &&
       (needs.continuous-delivery-rock.result == 'success' || needs.continuous-delivery-rock.result == 'skipped')
     uses: ./.github/workflows/cd-charm.yaml

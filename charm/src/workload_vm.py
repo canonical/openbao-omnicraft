@@ -93,15 +93,15 @@ class OpenBaoVMWorkload(WorkloadBase):
         return True
 
     def exists(self, path: str) -> bool:
-        """Check if a file exists.
+        """Check if a file or directory exists, like Pebble's `Container.exists`.
 
         Args:
-            path: The path of the file
+            path: The path of the file or directory
 
         Returns:
-            bool: Whether the file exists
+            bool: Whether the path exists
         """
-        return os.path.isfile(path)
+        return os.path.exists(path)
 
     def pull(self, path: str) -> TextIO:
         """Get the content of a file.

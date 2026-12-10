@@ -146,7 +146,7 @@ def test_given_softhsm_configured_when_initialized_then_auto_unseals(
     assert not openbao.is_sealed()
 
     # Auto-unseal across restart (charm already bounced once when seal became ready).
-    juju.ssh(leader_name, "sudo snap restart openbao")
+    juju.exec("snap restart openbao", unit=leader_name)
     openbao.wait_for_node_to_be_unsealed()
     assert not openbao.is_sealed()
     assert openbao.client.seal_status["type"] == "pkcs11"  # type: ignore[reportIndexIssue]

@@ -19,6 +19,7 @@ from helpers import (
     get_openbao_token_and_unseal_key,
     initialize_openbao_leader,
     initialize_unseal_authorize_openbao,
+    needs_force_to_deploy_openbao,
     openbao_charm_resources,
     wait_for_status_message,
 )
@@ -75,6 +76,7 @@ def test_given_openbao_is_deployed_when_integrate_another_openbao_then_autounsea
             trust=True,
             num_units=1,
             resources=openbao_charm_resources(),
+            force=needs_force_to_deploy_openbao(juju),
         )
         juju.wait(
             lambda s: (

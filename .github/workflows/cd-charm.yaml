@@ -14,22 +14,22 @@ jobs:
     name: Charm Build
     runs-on: [self-hosted, linux, X64, large, noble]
     steps:
-      - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.1.3
+      - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.3.0
         with:
-          workflows-ref: v3.1.3
+          workflows-ref: v3.3.0
       - name: Setup toolchains
         env:
           TOOLCHAINS: python charmcraft
         run: just setup
       - name: Build charm
-        uses: canonical/identity-credentials-workflows/.github/actions/build@v3.1.3
+        uses: canonical/identity-credentials-workflows/.github/actions/build@v3.3.0
         with:
           working-directory: charm
           charmcraft-enabled: "true"
       - name: Copy test libs into the KV requirer charm
         run: cp charm/src/common/juju_facade.py charm/tests/integration/openbao_kv_requirer_operator/lib/openbao/
       - name: Build KV requirer test charm
-        uses: canonical/identity-credentials-workflows/.github/actions/build@v3.1.3
+        uses: canonical/identity-credentials-workflows/.github/actions/build@v3.3.0
         with:
           working-directory: charm/tests/integration/openbao_kv_requirer_operator
           charmcraft-enabled: "true"
@@ -49,12 +49,14 @@ jobs:
           retention-days: 14
 
   integration-test-machine:
-    name: Machine Integration Test (${{ matrix.suite }})
+    name: Machine Integration Test (${{ matrix.suite }}, juju ${{ matrix.juju-channel }})
     needs: build
     runs-on: [self-hosted, linux, X64, large, noble]
+    continue-on-error: ${{ matrix.juju-channel == '4.0/stable' }}
     strategy:
       fail-fast: false
       matrix:
+        juju-channel: ["3.6/stable", "4.0/stable"]
         suite:
           - test_acme
           - test_autounseal
@@ -70,13 +72,13 @@ jobs:
           - test_upgrade_first
           - test_upgrade_latest
     steps:
-      - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.1.3
+      - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.3.0
         with:
-          workflows-ref: v3.1.3
+          workflows-ref: v3.3.0
       - name: Setup toolchains and bootstrap juju on LXD
         env:
           TOOLCHAINS: python juju-machine
-          JUJU_CHANNEL: 3.6/stable
+          JUJU_CHANNEL: ${{ matrix.juju-channel }}
         run: just setup
       - name: Download charm artifacts
         uses: actions/download-artifact@v8
@@ -169,7 +171,7 @@ jobs:
           softhsm.softhsm2-util --version
           pkcs11-tool --version || true
       - name: Run integration tests
-        uses: canonical/identity-credentials-workflows/.github/actions/integration-test@v3.1.3
+        uses: canonical/identity-credentials-workflows/.github/actions/integration-test@v3.3.0
         env:
           KV_REQUIRER_CHARM_FILE_NAME: ${{ steps.artifacts.outputs.kv-charm }}
           SUBSTRATE: machine
@@ -180,12 +182,14 @@ jobs:
           charm-file-name: ${{ steps.artifacts.outputs.charm }}
 
   integration-test-k8s:
-    name: K8s Integration Test (${{ matrix.suite }})
+    name: K8s Integration Test (${{ matrix.suite }}, juju ${{ matrix.juju-channel }})
     needs: build
-    runs-on: [self-hosted, linux, X64, large, noble]
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.juju-channel == '4.0/stable' }}
     strategy:
       fail-fast: false
       matrix:
+        juju-channel: ["3.6/stable", "4.0/stable"]
         suite:
           - test_acme
           - test_autounseal
@@ -199,13 +203,13 @@ jobs:
           - test_upgrade_first
           - test_upgrade_latest
     steps:
-      - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.1.3
+      - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.3.0
         with:
-          workflows-ref: v3.1.3
+          workflows-ref: v3.3.0
       - name: Setup toolchains and bootstrap juju on Canonical K8s
         env:
           TOOLCHAINS: python juju-k8s rockcraft
-          JUJU_CHANNEL: 3.6/stable
+          JUJU_CHANNEL: ${{ matrix.juju-channel }}
         run: just setup
       - name: Download charm artifacts
         uses: actions/download-artifact@v8
@@ -242,7 +246,7 @@ jobs:
           echo "kv-charm=$(ls ${{ github.workspace }}/charm/tests/integration/openbao_kv_requirer_operator/*.charm | head -1)" >> "$GITHUB_OUTPUT"
           echo "rock=$(ls ${{ github.workspace }}/rock/*.rock 2>/dev/null | head -1)" >> "$GITHUB_OUTPUT"
       - name: Run integration tests
-        uses: canonical/identity-credentials-workflows/.github/actions/integration-test@v3.1.3
+        uses: canonical/identity-credentials-workflows/.github/actions/integration-test@v3.3.0
         env:
           KV_REQUIRER_CHARM_FILE_NAME: ${{ steps.artifacts.outputs.kv-charm }}
           SUBSTRATE: k8s

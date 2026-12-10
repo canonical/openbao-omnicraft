@@ -26,8 +26,11 @@ class TestCharmTLS(OpenBaoCharmFixtures):
             {path: source}
         )
         self.mock_workload.pull.side_effect = self.pull
-        self.mock_workload.exists.side_effect = lambda path: path in self.files
         self.tls_dir = self.mock_workload.tls_directory_path
+        self.dirs = {self.tls_dir}
+        self.mock_workload.exists.side_effect = lambda path: (
+            path in self.files or path in self.dirs
+        )
 
     def pull(self, path: str) -> StringIO:
         if path not in self.files:
@@ -115,6 +118,17 @@ class TestCharmTLS(OpenBaoCharmFixtures):
         assert self.files[f"{self.tls_dir}/key.pem"] == str(private_key)
         assert self.files[f"{self.tls_dir}/ca.pem"] == str(provider_certificate.ca)
         self.mock_workload.restart.assert_called()
+
+    def test_given_certs_storage_not_available_when_access_relation_broken_then_nothing_is_pushed(
+        self,
+    ):
+        self.dirs.clear()
+        relation = testing.Relation(endpoint="tls-certificates-access")
+
+        self.ctx.run(self.ctx.on.relation_broken(relation), self.state(relation))
+
+        assert self.files == {}
+        self.mock_workload.restart.assert_not_called()
 
     def test_given_ca_in_workload_when_send_ca_cert_joined_then_ca_is_sent(self):
         self.files[f"{self.tls_dir}/ca.pem"] = "my ca"

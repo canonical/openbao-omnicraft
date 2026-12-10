@@ -25,7 +25,7 @@ class WorkloadBase(ABC):
 
     @abstractmethod
     def exists(self, path: str) -> bool:
-        """Return whether a file exists in the workload."""
+        """Return whether a file or directory exists in the workload."""
 
     @abstractmethod
     def pull(self, path: str) -> TextIO:

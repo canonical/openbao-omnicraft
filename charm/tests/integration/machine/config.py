@@ -3,6 +3,10 @@ from pathlib import Path
 
 import yaml
 
+# Juju architecture name for the host running the tests. Charm revisions are
+# published per-architecture, so revision pins must be selected accordingly.
+_ARCH = {"x86_64": "amd64", "aarch64": "arm64"}.get(platform.machine(), "amd64")
+
 METADATA = yaml.safe_load(Path("./charmcraft.yaml").read_text())
 
 # Path to the built openbao snap, set from the --snap_path pytest option in conftest.
@@ -26,7 +30,7 @@ NUM_OPENBAO_UNITS = 3
 PEER_RELATION_NAME = "openbao-peers"
 S3_INTEGRATOR_APPLICATION_NAME = "s3-integrator"
 S3_INTEGRATOR_CHANNEL = "stable"
-S3_INTEGRATOR_REVISION = 146
+S3_INTEGRATOR_REVISION = {"amd64": 145, "arm64": 146}[_ARCH]
 SELF_SIGNED_CERTIFICATES_APPLICATION_NAME = "self-signed-certificates"
 SELF_SIGNED_CERTIFICATES_CHANNEL = "1/stable"
 SELF_SIGNED_CERTIFICATES_REVISION = 317
