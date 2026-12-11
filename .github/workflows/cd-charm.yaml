@@ -13,6 +13,7 @@ jobs:
   build:
     name: Charm Build
     runs-on: [self-hosted, linux, X64, large, noble]
+    timeout-minutes: 60
     steps:
       - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.3.0
         with:
@@ -48,29 +49,54 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  suites:
+    name: Find integration test suites
+    runs-on: ubuntu-latest
+    outputs:
+      machine: ${{ steps.suites.outputs.machine }}
+      k8s: ${{ steps.suites.outputs.k8s }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: List the test modules of each substrate
+        id: suites
+        run: |
+          for substrate in machine k8s; do
+            suites="$(find charm/tests/integration/$substrate -maxdepth 1 -name 'test_*.py' -printf '%f\n' \
+              | sed 's/\.py$//' | sort | jq -R . | jq -s -c .)"
+            echo "$substrate=$suites"
+            echo "$substrate=$suites" >> "$GITHUB_OUTPUT"
+          done
+
   integration-test-machine:
-    name: Machine Integration Test (${{ matrix.suite }}, juju ${{ matrix.juju-channel }})
-    needs: build
+    name: Machine Integration Test (${{ matrix.suite }}, ${{ matrix.base }}, juju ${{ matrix.juju-channel }})
+    needs: [build, suites]
     runs-on: [self-hosted, linux, X64, large, noble]
-    continue-on-error: ${{ matrix.juju-channel == '4.0/stable' }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
+      # Every suite on 24.04 with Juju 3.6 and on 26.04 with Juju 4.0, and test_core on the
+      # other two combinations. Upgrades only run on 24.04: previous releases are only
+      # published for it.
       matrix:
+        base: ["24.04", "26.04"]
         juju-channel: ["3.6/stable", "4.0/stable"]
-        suite:
-          - test_acme
-          - test_autounseal
-          - test_backup_microceph
-          - test_core
-          - test_cos_integration
-          - test_deploy_unseal
-          - test_ingress
-          - test_kv
-          - test_pkcs11_hsm
-          - test_pki
-          - test_pki_self_signed
-          - test_upgrade_first
-          - test_upgrade_latest
+        suite: ${{ fromJSON(needs.suites.outputs.machine) }}
+        exclude:
+          - base: "24.04"
+            juju-channel: "4.0/stable"
+          - base: "26.04"
+            juju-channel: "3.6/stable"
+          - base: "26.04"
+            suite: test_upgrade_first
+          - base: "26.04"
+            suite: test_upgrade_latest
+        include:
+          - base: "24.04"
+            juju-channel: "4.0/stable"
+            suite: test_core
+          - base: "26.04"
+            juju-channel: "3.6/stable"
+            suite: test_core
     steps:
       - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.3.0
         with:
@@ -93,115 +119,68 @@ jobs:
       - name: Locate artifacts
         id: artifacts
         run: |
-          echo "charm=$(ls ${{ github.workspace }}/charm/*.charm | head -1)" >> "$GITHUB_OUTPUT"
+          echo "charm=$(ls ${{ github.workspace }}/charm/*_ubuntu@${{ matrix.base }}-amd64.charm)" >> "$GITHUB_OUTPUT"
           echo "kv-charm=$(ls ${{ github.workspace }}/charm/tests/integration/openbao_kv_requirer_operator/*.charm | head -1)" >> "$GITHUB_OUTPUT"
-      - name: Install MicroCeph and configure RGW for backup tests
-        if: matrix.suite == 'test_backup_microceph'
-        run: |
-          echo "Installing MicroCeph snap..."
-          sudo snap install microceph
-          sudo snap refresh --hold microceph
-
-          echo "Bootstrapping MicroCeph cluster..."
-          sudo microceph cluster bootstrap
-
-          echo "Adding loop-file backed OSDs..."
-          sudo microceph disk add loop,4G,3
-
-          echo "Waiting for MicroCeph cluster to be healthy..."
-          sudo microceph.ceph status
-          health=""
-          for i in $(seq 1 30); do
-            health=$(sudo microceph.ceph health --format json | jq -r '.status')
-            if [ "$health" = "HEALTH_OK" ]; then
-              echo "Cluster is healthy."
-              break
-            fi
-            echo "Waiting for cluster health... (attempt $i/30, current: $health)"
-            sleep 10
-          done
-          if [ "$health" != "HEALTH_OK" ]; then
-            echo "ERROR: Cluster did not become healthy after 300 seconds"
-            exit 1
-          fi
-
-          echo "Enabling RGW (S3-compatible gateway) on port 7480..."
-          sudo microceph enable rgw --port 7480
-
-          echo "Waiting for RGW to be ready..."
-          rgw_ready=false
-          for i in $(seq 1 30); do
-            if curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:7480 | grep -q "200\|403"; then
-              echo "RGW is responding."
-              rgw_ready=true
-              break
-            fi
-            echo "Waiting for RGW... (attempt $i/30)"
-            sleep 5
-          done
-          if [ "$rgw_ready" != "true" ]; then
-            echo "ERROR: RGW did not become ready after 150 seconds"
-            exit 1
-          fi
-
-          echo "Creating S3 user for OpenBao integration tests..."
-          sudo microceph.radosgw-admin user create \
-            --uid=openbaomicrocephtest \
-            --display-name="OpenBao MicroCeph Test" \
-            --access-key=openbaomicrocephtest \
-            --secret-key=openbaomicrocephtest
-
-          echo "Creating S3 bucket..."
-          sudo apt-get install -y -qq s3cmd > /dev/null
-          s3cmd --access_key=openbaomicrocephtest \
-            --secret_key=openbaomicrocephtest \
-            --host=127.0.0.1:7480 \
-            --host-bucket="127.0.0.1:7480/%(bucket)" \
-            --no-ssl \
-            mb s3://openbao-microceph-test
-
-          echo "MicroCeph RGW setup complete."
-          sudo microceph status
-      - name: Install SoftHSM and OpenSC for PKCS#11 tests
-        if: matrix.suite == 'test_pkcs11_hsm'
-        run: |
-          sudo snap install softhsm
-          sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq opensc
-          softhsm.softhsm2-util --version
-          pkcs11-tool --version || true
+      - name: Run pre-integration-test hook
+        env:
+          SUBSTRATE: machine
+          TEST_MODULES: ${{ matrix.suite }}
+        run: just pre-integration-test
       - name: Run integration tests
         uses: canonical/identity-credentials-workflows/.github/actions/integration-test@v3.3.0
         env:
           KV_REQUIRER_CHARM_FILE_NAME: ${{ steps.artifacts.outputs.kv-charm }}
           SUBSTRATE: machine
           TEST_MODULES: ${{ matrix.suite }}
+          INTEGRATION_LOGS_DIR: ${{ github.workspace }}/integration-logs
         with:
           working-directory: charm
           charm-enabled: "true"
           charm-file-name: ${{ steps.artifacts.outputs.charm }}
+      - name: Collect logs
+        if: failure()
+        env:
+          INTEGRATION_LOGS_DIR: ${{ github.workspace }}/integration-logs
+        run: just "working-directory=charm" collect-integration-logs
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-logs-machine-${{ matrix.suite }}-${{ matrix.base }}-juju-${{ startsWith(matrix.juju-channel, '4.') && '4.0' || '3.6' }}
+          path: ${{ github.workspace }}/integration-logs
+          if-no-files-found: ignore
+          retention-days: 14
 
   integration-test-k8s:
-    name: K8s Integration Test (${{ matrix.suite }}, juju ${{ matrix.juju-channel }})
-    needs: build
+    name: K8s Integration Test (${{ matrix.suite }}, ${{ matrix.base }}, juju ${{ matrix.juju-channel }})
+    needs: [build, suites]
     runs-on: ubuntu-24.04
-    continue-on-error: ${{ matrix.juju-channel == '4.0/stable' }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
+      # Every suite on 24.04 with Juju 3.6 and on 26.04 with Juju 4.0, and test_core on the
+      # other two combinations. Upgrades only run on 24.04: previous releases are only
+      # published for it.
       matrix:
+        base: ["24.04", "26.04"]
         juju-channel: ["3.6/stable", "4.0/stable"]
-        suite:
-          - test_acme
-          - test_autounseal
-          - test_backup
-          - test_core
-          - test_cos
-          - test_deploy_unseal
-          - test_kv
-          - test_pki
-          - test_pki_self_signed
-          - test_upgrade_first
-          - test_upgrade_latest
+        suite: ${{ fromJSON(needs.suites.outputs.k8s) }}
+        exclude:
+          - base: "24.04"
+            juju-channel: "4.0/stable"
+          - base: "26.04"
+            juju-channel: "3.6/stable"
+          - base: "26.04"
+            suite: test_upgrade_first
+          - base: "26.04"
+            suite: test_upgrade_latest
+        include:
+          - base: "24.04"
+            juju-channel: "4.0/stable"
+            suite: test_core
+          - base: "26.04"
+            juju-channel: "3.6/stable"
+            suite: test_core
     steps:
       - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.3.0
         with:
@@ -228,31 +207,40 @@ jobs:
         with:
           name: rock-amd64
           path: rock
-      - name: Import rock into Canonical K8s containerd
-        if: inputs.rock-built
-        run: |
-          ROCK=$(ls rock/*.rock | head -1)
-          IMAGE=$(yq '.resources.openbao-image.upstream-source' charm/charmcraft.yaml)
-          echo "Importing ${ROCK} as ${IMAGE}"
-          sudo rockcraft.skopeo --insecure-policy copy "oci-archive:${ROCK}" "docker-archive:rock/openbao-rock.tar:${IMAGE}"
-          sudo /snap/k8s/current/bin/ctr --address /run/containerd/containerd.sock --namespace k8s.io images import rock/openbao-rock.tar
-          rm rock/openbao-rock.tar
-
-          sudo /snap/k8s/current/bin/ctr --address /run/containerd/containerd.sock --namespace k8s.io images list -q
       - name: Locate artifacts
         id: artifacts
         run: |
-          echo "charm=$(ls ${{ github.workspace }}/charm/*.charm | head -1)" >> "$GITHUB_OUTPUT"
+          echo "charm=$(ls ${{ github.workspace }}/charm/*_ubuntu@${{ matrix.base }}-amd64.charm)" >> "$GITHUB_OUTPUT"
           echo "kv-charm=$(ls ${{ github.workspace }}/charm/tests/integration/openbao_kv_requirer_operator/*.charm | head -1)" >> "$GITHUB_OUTPUT"
           echo "rock=$(ls ${{ github.workspace }}/rock/*.rock 2>/dev/null | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Run pre-integration-test hook
+        env:
+          SUBSTRATE: k8s
+          TEST_MODULES: ${{ matrix.suite }}
+          ROCK_FILE_NAME: ${{ steps.artifacts.outputs.rock }}
+        run: just pre-integration-test
       - name: Run integration tests
         uses: canonical/identity-credentials-workflows/.github/actions/integration-test@v3.3.0
         env:
           KV_REQUIRER_CHARM_FILE_NAME: ${{ steps.artifacts.outputs.kv-charm }}
           SUBSTRATE: k8s
           TEST_MODULES: ${{ matrix.suite }}
+          INTEGRATION_LOGS_DIR: ${{ github.workspace }}/integration-logs
         with:
           working-directory: charm
           charm-enabled: "true"
           charm-file-name: ${{ steps.artifacts.outputs.charm }}
           rock-file-name: ${{ steps.artifacts.outputs.rock }}
+      - name: Collect logs
+        if: failure()
+        env:
+          INTEGRATION_LOGS_DIR: ${{ github.workspace }}/integration-logs
+        run: just "working-directory=charm" collect-integration-logs
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-logs-k8s-${{ matrix.suite }}-${{ matrix.base }}-juju-${{ startsWith(matrix.juju-channel, '4.') && '4.0' || '3.6' }}
+          path: ${{ github.workspace }}/integration-logs
+          if-no-files-found: ignore
+          retention-days: 14
