@@ -33,16 +33,13 @@ parts:
       corepack enable pnpm
 
       VERSION="$(git describe --tags --abbrev=0 | sed 's/^v//')"
-      # OpenBao >=2.7 moved the version package to .../v2/internal/version.
-      # scripts/build.sh already sets GitCommit/CommitDate; we only need fullVersion.
       export LD_FLAGS="-X github.com/openbao/openbao/v2/internal/version.fullVersion=${VERSION}"
 
       make static-dist bin
-      # cp bin/bao $CRAFT_PART_INSTALL/bao
       install -D -m755 bin/bao $CRAFT_PART_INSTALL/bin/bao
 
     build-snaps:
-      - go/1.26/stable
+      - go/1.27/stable
     build-packages:
       - make
       - nodejs
