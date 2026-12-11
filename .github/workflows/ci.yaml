@@ -10,10 +10,16 @@ on:
     branches:
       - main
 
+# A new push to a pull request cancels the run of its previous commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     name: Detect changed components
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     outputs:
       snap: ${{ steps.changes.outputs.snap }}
       rock: ${{ steps.changes.outputs.rock }}
@@ -57,6 +63,7 @@ jobs:
     name: code quality and health checks
     needs: changes
     runs-on: ubuntu-26.04
+    timeout-minutes: 60
     steps:
       - uses: canonical/identity-credentials-workflows/.github/actions/prepare@v3.3.0
         with:
@@ -125,6 +132,7 @@ jobs:
       (needs.continuous-delivery-rock.result == 'success' || needs.continuous-delivery-rock.result == 'skipped') &&
       (needs.continuous-delivery-charm.result == 'success' || needs.continuous-delivery-charm.result == 'skipped')
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - name: Write release manifest
         env:
