@@ -16,9 +16,9 @@ from contextlib import suppress
 from pathlib import Path
 from typing import TextIO
 
+from charmlibs import snap
 from jinja2 import Environment, FileSystemLoader
 
-from charms.operator_libs_linux.v2 import snap
 from common.openbao_helpers import (
     is_elf_shared_object,
     is_hsm_lib_archive,
@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 
 SNAP_NAME = "openbao"
 SNAP_SERVICE_NAME = "server"
+SNAP_SYSTEMD_UNIT = f"snap.{SNAP_NAME}.{SNAP_SERVICE_NAME}.service"
 # Bump SNAP_REVISIONS after publishing a snap that ships
 # plugins/openbao-plugin-kms-pkcs11 (required for PKCS#11 HSM auto-unseal).
 SNAP_REVISIONS = {
@@ -72,7 +73,7 @@ LOGROTATE_TEMPLATE = """\
     endscript
 }}
 """
-SYSTEMD_DROP_IN_DIR = "/etc/systemd/system/snap.openbao.server.service.d"
+SYSTEMD_DROP_IN_DIR = f"/etc/systemd/system/{SNAP_SYSTEMD_UNIT}.d"
 SYSTEMD_DROP_IN_FILE_PATH = f"{SYSTEMD_DROP_IN_DIR}/10-charm.conf"
 SYSTEMD_CREDENTIAL_STORE = Path("/etc/credstore.encrypted/")
 SYSTEMD_CRED_AUTOUNSEAL_TOKEN_NAME = "external_openbao_token"
@@ -202,23 +203,18 @@ class OpenBaoVMWorkload(WorkloadBase):
         self.make_dir(self.raft_storage_path)
         self.make_dir(self.tls_directory_path)
         try:
-            openbao_snap = snap.SnapCache()[SNAP_NAME]
-            if SNAP_REVISION == openbao_snap.revision and openbao_snap.state in [
-                snap.SnapState.Latest,
-                snap.SnapState.Present,
-            ]:
+            if not snap.ensure_installed(
+                SNAP_NAME, channel=SNAP_CHANNEL, revision=SNAP_REVISION or None
+            ):
                 logger.debug("OpenBao snap revision %s is already installed", SNAP_REVISION)
                 return
-            openbao_snap.ensure(
-                snap.SnapState.Latest, channel=SNAP_CHANNEL, revision=SNAP_REVISION
-            )
-            openbao_snap.hold()
+            snap.hold(SNAP_NAME)
             logger.info("OpenBao snap installed")
             # The snap starts OpenBao before the charm has configured it.
             if self.is_running():
-                openbao_snap.stop()
+                snap.stop(SNAP_NAME)
                 logger.debug("Previously running OpenBao service stopped")
-        except snap.SnapError as e:
+        except snap.Error as e:
             raise WorkloadError(f"Failed to install the OpenBao snap: {e}") from e
 
     def configure_log_rotation(self, frequency: str) -> None:
@@ -342,26 +338,28 @@ class OpenBaoVMWorkload(WorkloadBase):
     def start(self) -> None:
         """Start the OpenBao snap service."""
         try:
-            snap.SnapCache()[SNAP_NAME].start(services=[SNAP_SERVICE_NAME])
-        except snap.SnapError as e:
+            snap.start(SNAP_NAME, SNAP_SERVICE_NAME)
+        except snap.Error as e:
             raise WorkloadError(f"Failed to start OpenBao: {e}") from e
 
     def restart(self) -> None:
         """Restart the services of the OpenBao snap."""
-        snap.SnapCache()[SNAP_NAME].restart()
+        snap.restart(SNAP_NAME)
         logger.debug("OpenBao service restarted")
 
     def stop(self) -> None:
         """Stop the services of the OpenBao snap."""
         try:
-            snap.SnapCache()[SNAP_NAME].stop()
-        except snap.SnapError as e:
+            snap.stop(SNAP_NAME)
+        except snap.Error as e:
             raise WorkloadError(f"Failed to stop OpenBao: {e}") from e
 
     def is_running(self) -> bool:
-        """Return whether the OpenBao snap service is active."""
-        service = snap.SnapCache()[SNAP_NAME].services.get(SNAP_SERVICE_NAME)
-        return bool(service and service["active"])
+        """Return whether the systemd unit of the OpenBao snap service is active."""
+        result = subprocess.run(
+            ["systemctl", "is-active", "--quiet", SNAP_SYSTEMD_UNIT], check=False
+        )
+        return result.returncode == 0
 
     def install_hsm_lib(self, resource: Path) -> bool:
         """Unpack the hsm-lib resource into SNAP_COMMON, where the snap can read it.
