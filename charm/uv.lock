@@ -1526,7 +1526,7 @@ requires-dist = [
     { name = "cosl", specifier = ">=0.0.53" },
     { name = "cryptography" },
     { name = "cryptography", marker = "platform_machine != 's390x'", specifier = ">=44" },
-    { name = "cryptography", marker = "platform_machine == 's390x'", specifier = "<50" },
+    { name = "cryptography", marker = "platform_machine == 's390x'", specifier = "<51" },
     { name = "jinja2" },
     { name = "jsonschema" },
     { name = "lightkube" },
