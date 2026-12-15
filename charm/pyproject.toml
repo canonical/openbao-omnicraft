@@ -4,42 +4,43 @@ version = "0.1.0"
 requires-python = ">=3.10"
 
 dependencies = [
-    "ops>=3.7.0",
+    "ops[tracing]>=3.10.1",
     "boto3",
     # imported at runtime by common/openbao_s3.py
     "boto3-stubs[s3]",
     "jinja2",
     "pyhcl",  # import hcl
     "requests",
-    "charmlibs-interfaces-tls-certificates~=1.8",
+    "charmlibs-interfaces-tls-certificates~=1.13",
     "charmlibs-interfaces-certificate_transfer",
-    # via certificate_transfer, ingress, tls_certificates, tracing and openbao_kv
-    "pydantic==2.13.0",
-    # via charm_tracing
-    "opentelemetry-exporter-otlp-proto-http",
+    "charmlibs-interfaces-vault-kv",
+    "charmlibs-snap~=2.2",
+    # via cos_agent, ingress and common/openbao_autounseal
+    "pydantic==2.14.4",
     # via ingress_per_unit
     "jsonschema",
     # via cos_agent, grafana_dashboard, loki_push_api and prometheus_scrape
-    "cosl>0.0.50",
+    "cosl>=0.0.53",
     # via tls_certificates
     "cryptography",
-    # via openbao_kv
+    # via common/openbao_autounseal
     "pytest-interface-tester",
     # via kubernetes_compute_resources_patch
     "lightkube",
     "lightkube-models",
+    "tenacity",
     # Defense-in-depth: cffi 2.0.0 may also have calling-convention issues on s390x.
     "cffi<2; platform_machine == 's390x'",
     # cryptography >= 44 builds from source on s390x (no wheel) using Rust+aws-lc-rs;
     # version 43.x uses cffi wrapping system OpenSSL and is confirmed to work.
-    "cryptography<44; platform_machine == 's390x'",
-    # protobuf >= 4.21 uses the upb C extension which crashes on s390x (unaligned
-    # memory access in upb_strtable_lookup2) both at import time and during interpreter
-    # shutdown. Version 4.20.x uses the older implementation that works correctly.
-    "protobuf<4.21; platform_machine == 's390x'",
+    "cryptography<50; platform_machine == 's390x'",
     # pynacl >= 1.6 requires libsodium >= 1.0.20 (AEGIS support) but Ubuntu Noble
     # ships 1.0.18; pin to 1.5.x which works with system libsodium.
     "pynacl<1.7; platform_machine == 's390x'",
+    # Floors matching the s390x caps above, so that `uv lock --upgrade` keeps resolving
+    # other platforms separately instead of sharing the capped s390x versions.
+    "cffi>=2; platform_machine != 's390x'",
+    "cryptography>=44; platform_machine != 's390x'",
 ]
 
 [dependency-groups]

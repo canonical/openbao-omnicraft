@@ -6,8 +6,7 @@ requires-python = ">=3.10"
 dependencies = [
     "ops",
     "hvac",
-    "pydantic==2.9.2",
-    "pytest-interface-tester",
+    "charmlibs-interfaces-vault-kv",
 ]
 
 [project.optional-dependencies]

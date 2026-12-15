@@ -109,6 +109,18 @@ pre-integration-test:
 
         sudo /snap/k8s/current/bin/ctr --address /run/containerd/containerd.sock --namespace k8s.io images list -q
     fi
+# Override the shared build-charm recipe: `charmcraft fetch-libs` fails when
+# charmcraft.yaml declares no charm-libs, as in the KV requirer test charm, whose
+# libraries all come from PyPI. Fetch Charmhub libraries only when some are declared.
+[private]
+build-charm:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    if grep -q '^charm-libs:' charmcraft.yaml; then
+        charmcraft fetch-libs
+    fi
+    charmcraft pack --verbose
 
 # Override the shared test-integration-charm recipe: our charm integration tests
 # take the built artifact under test (the snap or the rock) via --resource-path,

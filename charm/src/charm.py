@@ -12,12 +12,14 @@ import os
 import socket
 from typing import Any, Dict, List
 
+import ops
 from charmlibs.interfaces.tls_certificates import (
     CertificateRequestAttributes,
     Mode,
     TLSCertificatesProvidesV4,
     TLSCertificatesRequiresV4,
 )
+from charmlibs.interfaces.vault_kv import VaultKvClientDetachedEvent, VaultKvProvides
 from ops import (
     ActiveStatus,
     BlockedStatus,
@@ -42,11 +44,8 @@ from charms.observability_libs.v0.kubernetes_compute_resources_patch import (
     adjust_resource_requirements,
 )
 from charms.prometheus_k8s.v0.prometheus_scrape import MetricsEndpointProvider
-from charms.tempo_coordinator_k8s.v0.charm_tracing import trace_charm
-from charms.tempo_coordinator_k8s.v0.tracing import TracingEndpointRequirer, charm_tracing_config
 from charms.traefik_k8s.v1.ingress_per_unit import IngressPerUnitRequirer
 from charms.traefik_k8s.v2.ingress import IngressPerAppRequirer
-from charms.vault_k8s.v0.vault_kv import VaultKvClientDetachedEvent, VaultKvProvides
 from common.exceptions import OpenBaoCertsError
 from common.juju_facade import (
     JujuFacade,
@@ -118,11 +117,6 @@ from workload_vm import OpenBaoVMWorkload
 logger = logging.getLogger(__name__)
 
 
-@trace_charm(
-    tracing_endpoint="_tracing_endpoint",
-    server_cert="_tracing_server_cert",
-    extra_types=(TLSCertificatesProvidesV4,),
-)
 class OpenBaoCharm(CharmBase):
     """Charm for OpenBao on Kubernetes and on machines."""
 
@@ -227,10 +221,7 @@ class OpenBaoCharm(CharmBase):
 
     def _setup_observability(self) -> None:
         """Integrate with COS: directly on Kubernetes, through the COS agent on machines."""
-        self.tracing = TracingEndpointRequirer(self, protocols=["otlp_http"])
-        self._tracing_endpoint, self._tracing_server_cert = charm_tracing_config(
-            self.tracing, cert_path=None
-        )
+        self.tracing = ops.tracing.Tracing(self, tracing_relation_name="tracing")
         if self.substrate == Substrate.VM:
             self.resources_patch = None
             self._cos_agent = COSAgentProvider(
@@ -259,7 +250,7 @@ class OpenBaoCharm(CharmBase):
         )
         self._logging = LogForwarder(charm=self, relation_name=LOG_FORWARDING_RELATION_NAME)
 
-    def generate_openbao_scrape_configs(self) -> List[Dict] | None:
+    def generate_openbao_scrape_configs(self) -> List[Dict[str, Any]]:
         """Generate the scrape configs for the COS agent.
 
         Returns:
