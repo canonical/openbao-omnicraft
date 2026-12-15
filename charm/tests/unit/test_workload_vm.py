@@ -52,6 +52,9 @@ def workload(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> OpenBaoVMWorklo
     monkeypatch.setattr(
         "workload_vm.SYSTEMD_DROP_IN_FILE_PATH", str(tmp_path / "dropin" / "10-charm.conf")
     )
+    monkeypatch.setattr(
+        "workload_vm.SYSTEMD_MEMORY_DROP_IN_FILE_PATH", str(tmp_path / "dropin" / "20-memory.conf")
+    )
     return OpenBaoVMWorkload()
 
 
@@ -206,6 +209,32 @@ class TestConfigureService:
 
         assert not drop_in.exists()
         assert not (tmp_path / "openbao.env").exists()
+
+    @pytest.mark.parametrize(
+        "token, proxy", [(None, {}), ("my token", {}), (None, {"HTTPS_PROXY": "http://proxy"})]
+    )
+    def test_given_any_environment_when_configure_service_then_swap_is_disabled(
+        self, workload: OpenBaoVMWorkload, tmp_path: Path, token: str | None, proxy: dict
+    ):
+        self.credentials_supported(False)
+
+        workload.configure_service(token, proxy)
+
+        drop_in = (tmp_path / "dropin" / "20-memory.conf").read_text()
+        assert drop_in == "[Service]\nMemorySwapMax=0\n"
+        self.run.assert_any_call(["systemctl", "daemon-reload"], check=True)
+
+    def test_given_only_swap_drop_in_missing_when_configure_service_then_no_restart_is_needed(
+        self, workload: OpenBaoVMWorkload, tmp_path: Path
+    ):
+        self.credentials_supported(False)
+        workload.configure_service(None, {"HTTPS_PROXY": "http://proxy"})
+        (tmp_path / "dropin" / "20-memory.conf").unlink()
+        self.run.reset_mock()
+
+        assert workload.configure_service(None, {"HTTPS_PROXY": "http://proxy"}) is False
+        assert (tmp_path / "dropin" / "20-memory.conf").exists()
+        self.run.assert_any_call(["systemctl", "daemon-reload"], check=True)
 
     def test_given_token_and_credentials_supported_when_configure_service_then_token_is_a_credential(
         self, workload: OpenBaoVMWorkload, tmp_path: Path

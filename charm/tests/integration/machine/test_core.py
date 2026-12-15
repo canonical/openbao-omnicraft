@@ -119,6 +119,21 @@ def test_given_charm_deployed_when_openbao_initialized_and_unsealed_and_authoriz
 
 
 @pytest.mark.abort_on_fail
+def test_given_charm_deployed_when_openbao_running_then_swap_is_disabled_for_the_service(
+    juju: jubilant.Juju,
+    deploy: None,
+):
+    """Test that the kernel enforces no swap on the OpenBao service, inside the LXD units."""
+    for unit_name in juju.status().apps[APP_NAME].units:
+        task = juju.exec(
+            "cat /sys/fs/cgroup$(systemctl show -p ControlGroup --value "
+            "snap.openbao.server.service)/memory.swap.max",
+            unit=unit_name,
+        )
+        assert task.stdout.strip() == "0", unit_name
+
+
+@pytest.mark.abort_on_fail
 def test_given_application_is_deployed_when_scale_up_then_status_is_active(
     juju: jubilant.Juju,
     deploy: None,
