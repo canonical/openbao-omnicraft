@@ -3,6 +3,7 @@
 # See LICENSE file for licensing details.
 
 import io
+import os
 import unittest
 from unittest.mock import ANY, MagicMock, Mock, patch
 
@@ -389,6 +390,45 @@ class TestS3(unittest.TestCase):
             endpoint_url=self.VALID_S3_PARAMETERS["endpoint"],
             config=ANY,
             verify=None,
+        )
+
+    @patch("boto3.session.Session")
+    def test_given_ca_chain_when_create_s3_session_then_verify_uses_ca_bundle(
+        self,
+        patch_session: MagicMock,
+    ):
+        s3 = S3(
+            access_key=self.VALID_S3_PARAMETERS["access-key"],
+            secret_key=self.VALID_S3_PARAMETERS["secret-key"],
+            region=self.VALID_S3_PARAMETERS["region"],
+            endpoint=self.VALID_S3_PARAMETERS["endpoint"],
+            ca_chain=["ROOT CA", "INTERMEDIATE CA"],
+        )
+        verify = patch_session.return_value.resource.call_args.kwargs["verify"]
+
+        with open(verify) as bundle:
+            self.assertEqual(bundle.read(), "ROOT CA\nINTERMEDIATE CA")
+        del s3
+        self.assertFalse(os.path.exists(verify))
+
+    @patch("boto3.session.Session")
+    def test_given_ca_chain_and_skip_verify_when_create_s3_session_then_verify_is_false(
+        self,
+        patch_session: MagicMock,
+    ):
+        S3(
+            access_key=self.VALID_S3_PARAMETERS["access-key"],
+            secret_key=self.VALID_S3_PARAMETERS["secret-key"],
+            region=self.VALID_S3_PARAMETERS["region"],
+            endpoint=self.VALID_S3_PARAMETERS["endpoint"],
+            skip_verify=True,
+            ca_chain=["ROOT CA"],
+        )
+        patch_session.return_value.resource.assert_called_with(
+            "s3",
+            endpoint_url=self.VALID_S3_PARAMETERS["endpoint"],
+            config=ANY,
+            verify=False,
         )
 
     @patch("common.openbao_s3.logger.warning")
