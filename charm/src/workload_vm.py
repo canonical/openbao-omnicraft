@@ -75,6 +75,10 @@ LOGROTATE_TEMPLATE = """\
 """
 SYSTEMD_DROP_IN_DIR = f"/etc/systemd/system/{SNAP_SYSTEMD_UNIT}.d"
 SYSTEMD_DROP_IN_FILE_PATH = f"{SYSTEMD_DROP_IN_DIR}/10-charm.conf"
+# Keeps OpenBao's memory, which holds secrets, out of swap. See
+# https://openbao.org/docs/install/#post-installation-hardening
+SYSTEMD_MEMORY_DROP_IN_FILE_PATH = f"{SYSTEMD_DROP_IN_DIR}/20-memory.conf"
+SYSTEMD_MEMORY_DROP_IN = "[Service]\nMemorySwapMax=0\n"
 SYSTEMD_CREDENTIAL_STORE = Path("/etc/credstore.encrypted/")
 SYSTEMD_CRED_AUTOUNSEAL_TOKEN_NAME = "external_openbao_token"
 TEMPLATE_PATH = "src/templates/"
@@ -242,7 +246,11 @@ class OpenBaoVMWorkload(WorkloadBase):
         machine supports it, and as a plain environment variable otherwise.
         `openbao.env` is restored from an optional `openbao.env` shipped in the
         hsm-lib resource when present; otherwise it is cleared.
+
+        The drop-in that keeps the service out of swap is always written, but it
+        is not an environment change: see `_write_memory_drop_in`.
         """
+        self._write_memory_drop_in()
         if not autounseal_token and not proxy_environment:
             logger.debug("No auto-unseal token or proxy environment variables available")
             with suppress(ValueError):
@@ -266,6 +274,23 @@ class OpenBaoVMWorkload(WorkloadBase):
             subprocess.run(["systemctl", "daemon-reload"], check=True)
             return True
         return False
+
+    def _write_memory_drop_in(self) -> None:
+        """Write the systemd drop-in that disables swap for the service, if it changed.
+
+        systemd applies resource-control settings to a running service on
+        `daemon-reload`, so the service does not need a restart, which would
+        seal a unit that has no auto-unseal.
+        """
+        if (
+            self.exists(path=SYSTEMD_MEMORY_DROP_IN_FILE_PATH)
+            and self.pull(path=SYSTEMD_MEMORY_DROP_IN_FILE_PATH).read() == SYSTEMD_MEMORY_DROP_IN
+        ):
+            return
+        self.make_dir(path=SYSTEMD_DROP_IN_DIR)
+        self.push(path=SYSTEMD_MEMORY_DROP_IN_FILE_PATH, source=SYSTEMD_MEMORY_DROP_IN)
+        subprocess.run(["systemctl", "daemon-reload"], check=True)
+        logger.info("Disabled swap for the OpenBao service")
 
     def _write_systemd_drop_in(
         self, autounseal_token: str | None, proxy_environment: dict[str, str]
