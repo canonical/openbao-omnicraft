@@ -15,7 +15,7 @@ Model  Controller           Cloud/Region         Version  SLA          Timestamp
 demo   localhost-localhost  localhost/localhost  3.6.28   unsupported  12:11:19-04:00
 
 App    Version  Status  Scale  Charm  Channel    Rev  Exposed  Message
-openbao           active      1  openbao  latest/edge  2  no       
+openbao           active      1  openbao  2/edge       2  no       
 
 Unit      Workload  Agent  Machine  Public address  Ports  Message
 openbao/0*  active    idle   0        10.191.126.116         
@@ -39,7 +39,7 @@ Model  Controller           Cloud/Region         Version  SLA          Timestamp
 demo   localhost-localhost  localhost/localhost  3.6.28    unsupported  12:19:14-04:00
 
 App    Version  Status   Scale  Charm  Channel    Rev  Exposed  Message
-openbao           blocked      3  openbao  latest/edge  2  no       Waiting for OpenBao to be unsealed
+openbao           blocked      3  openbao  2/edge       2  no       Waiting for OpenBao to be unsealed
 
 Unit      Workload  Agent  Machine  Public address  Ports  Message
 openbao/0*  active    idle   0        10.191.126.116         
@@ -80,7 +80,7 @@ Model  Controller           Cloud/Region         Version  SLA          Timestamp
 demo   localhost-localhost  localhost/localhost  3.6.28   unsupported  12:24:32-04:00
 
 App    Version  Status  Scale  Charm  Channel    Rev  Exposed  Message
-openbao           active      3  openbao  latest/edge  2  no       
+openbao           active      3  openbao  2/edge       2  no       
 
 Unit      Workload  Agent  Machine  Public address  Ports  Message
 openbao/0*  active    idle   0        10.191.126.116         

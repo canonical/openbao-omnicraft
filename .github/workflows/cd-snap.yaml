@@ -41,7 +41,7 @@ jobs:
         if: false
         run: |
           name=$(yq '.name' snap/snapcraft.yaml)
-          snap download "${name}" --channel=latest/edge --target-directory=snap
+          snap download "${name}" --channel=2/edge --target-directory=snap
           ls snap/*.snap
       - name: Upload snap artifact
         uses: actions/upload-artifact@v7

@@ -2,9 +2,10 @@
 
 The following table lists the supported releases of the OpenBao charm, along with their associated charm base and architecture.
 
-| Channel      | Charm Base     | Architecture     |
-| ------------ | -------------- | ---------------- |
-| `2.0/stable` | `ubuntu@26.04` | `amd64`, `arm64` |
+| Channel  | Charm Base     | Architecture |
+| -------- | -------------- | ------------ |
+| `2/edge` | `ubuntu@24.04` | `amd64`      |
+| `2/edge` | `ubuntu@26.04` | `amd64`      |
 
 ## Support commitment
 
