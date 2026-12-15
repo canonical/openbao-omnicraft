@@ -106,6 +106,23 @@ class TestBackupManager:
         with pytest.raises(ManagerError, match=message.replace("(", r"\(").replace(")", r"\)")):
             run()
 
+    @pytest.mark.parametrize("operation", ["create", "list", "restore"])
+    def test_given_tls_ca_chain_when_backup_operation_then_s3_verifies_against_it(
+        self, operation: str
+    ):
+        self.s3_requirer.get_s3_connection_info.return_value = {
+            **S3_PARAMETERS,
+            "tls-ca-chain": ["ROOT CA", "INTERMEDIATE CA"],
+        }
+
+        {
+            "create": lambda: self.manager.create_backup(self.openbao),
+            "list": lambda: self.manager.list_backups(),
+            "restore": lambda: self.manager.restore_backup(self.openbao, "key"),
+        }[operation]()
+
+        assert self.s3_class.call_args.kwargs["ca_chain"] == ["ROOT CA", "INTERMEDIATE CA"]
+
     def test_when_create_backup_then_snapshot_is_uploaded_to_the_trimmed_bucket(self):
         backup_key = self.manager.create_backup(self.openbao, skip_verify=True)
 
