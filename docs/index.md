@@ -8,53 +8,53 @@ The operator implements the tls-certificates interface supporting automatic cert
 
 ## In this documentation
 
-````{grid} 1 1 2 2
+`````{grid} 1 1 2 2
 
-```{grid-item-card}
+````{grid-item-card}
 :link: tutorial/
 
+```{card-header}
 Tutorials
+```
 
-````{card-footer}
 **Start here**: a hands-on introduction to OpenBao Charms for new users
 ````
-```
 
-```{grid-item-card}
+````{grid-item-card}
 :link: how-to/
 
+```{card-header}
 How-to guides
+```
 
-````{card-footer}
 **Step-by-step guides** covering key operations and common tasks
 ````
-```
 
-````
+`````
 
-````{grid} 1 1 2 2
+`````{grid} 1 1 2 2
 
-```{grid-item-card}
+````{grid-item-card}
 :link: reference/
 
-**Reference**
+```{card-header}
+Reference
+```
 
-````{card-footer}
 **Technical information** - specifications, APIs, architecture
 ````
-```
 
-```{grid-item-card}
+````{grid-item-card}
 :link: explanation/
 
+```{card-header}
 Explanation
-
-````{card-footer}
-**Discussion and clarification** of key topics
-````
 ```
 
+**Discussion and clarification** of key topics
 ````
+
+`````
 
 ## Project and community
 
