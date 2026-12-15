@@ -5,9 +5,9 @@
 
 import logging
 
+from charmlibs.interfaces.vault_kv import VaultKvProvides
 from ops import CharmBase, Relation
 
-from charms.vault_k8s.v0.vault_kv import VaultKvProvides
 from common.juju_facade import (
     JujuFacade,
     NoSuchSecretError,

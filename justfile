@@ -17,6 +17,19 @@ lint-grafana:
     "$tmpdir/dashboard-linter" lint "$GRAFANA_DASHBOARD_FILE_PATH" --strict -c grafana.lint
     rm -rf "$tmpdir"
 
+# Override the shared build-charm recipe: `charmcraft fetch-libs` fails when
+# charmcraft.yaml declares no charm-libs, as in the KV requirer test charm, whose
+# libraries all come from PyPI. Fetch Charmhub libraries only when some are declared.
+[private]
+build-charm:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    if grep -q '^charm-libs:' charmcraft.yaml; then
+        charmcraft fetch-libs
+    fi
+    charmcraft pack --verbose
+
 # Override the shared test-integration-charm recipe: our charm integration tests
 # take the built artifact under test (the snap or the rock) via --resource-path,
 # and SUBSTRATE (machine or k8s) selects the suite under tests/integration.

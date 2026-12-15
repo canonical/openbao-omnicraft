@@ -6,23 +6,38 @@ import io
 import subprocess
 import tarfile
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import DEFAULT, MagicMock, patch
 
 import pytest
+from charmlibs import snap
 
-from charms.operator_libs_linux.v2 import snap
 from core.base_workload import WorkloadError
 from workload_vm import OpenBaoVMWorkload
 
 
 @pytest.fixture
-def openbao_snap():
-    with patch("workload_vm.snap.SnapCache") as snap_cache:
-        openbao_snap = MagicMock(spec=snap.Snap)
-        openbao_snap.services = {"server": {"active": False}}
-        snap_cache.return_value = {"openbao": openbao_snap}
-        yield openbao_snap
+def snapd() -> Iterator[dict[str, MagicMock]]:
+    """Patch the snap operations the workload uses; ensure_installed reports a change."""
+    with patch.multiple(
+        "workload_vm.snap",
+        ensure_installed=DEFAULT,
+        hold=DEFAULT,
+        start=DEFAULT,
+        stop=DEFAULT,
+        restart=DEFAULT,
+    ) as mocks:
+        mocks["ensure_installed"].return_value = True
+        yield mocks
+
+
+@pytest.fixture
+def service_active() -> Iterator[MagicMock]:
+    """Patch `systemctl is-active`; set `return_value.returncode` to 0 for an active unit."""
+    with patch("workload_vm.subprocess.run") as run:
+        run.return_value = MagicMock(returncode=3)
+        yield run
 
 
 @pytest.fixture
@@ -42,76 +57,101 @@ def workload(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> OpenBaoVMWorklo
 
 class TestInstall:
     def test_given_pinned_revision_installed_when_install_then_snap_is_untouched(
-        self, workload: OpenBaoVMWorkload, openbao_snap: MagicMock, monkeypatch: pytest.MonkeyPatch
+        self,
+        workload: OpenBaoVMWorkload,
+        snapd: dict[str, MagicMock],
+        service_active: MagicMock,
+        monkeypatch: pytest.MonkeyPatch,
     ):
         monkeypatch.setattr("workload_vm.SNAP_REVISION", "36")
         monkeypatch.setattr(OpenBaoVMWorkload, "make_dir", MagicMock())
-        openbao_snap.revision = "36"
-        openbao_snap.state = snap.SnapState.Latest
+        snapd["ensure_installed"].return_value = False
+        service_active.return_value.returncode = 0
 
         workload.install()
 
-        openbao_snap.ensure.assert_not_called()
+        snapd["hold"].assert_not_called()
+        snapd["stop"].assert_not_called()
 
     def test_given_snap_not_installed_when_install_then_it_is_installed_held_and_stopped(
-        self, workload: OpenBaoVMWorkload, openbao_snap: MagicMock, monkeypatch: pytest.MonkeyPatch
+        self,
+        workload: OpenBaoVMWorkload,
+        snapd: dict[str, MagicMock],
+        service_active: MagicMock,
+        monkeypatch: pytest.MonkeyPatch,
     ):
         monkeypatch.setattr("workload_vm.SNAP_REVISION", "36")
         monkeypatch.setattr("workload_vm.SNAP_CHANNEL", "2/edge")
         monkeypatch.setattr(OpenBaoVMWorkload, "make_dir", MagicMock())
-        openbao_snap.state = snap.SnapState.Available
-        openbao_snap.services = {"server": {"active": True}}
+        service_active.return_value.returncode = 0
 
         workload.install()
 
-        openbao_snap.ensure.assert_called_once_with(
-            snap.SnapState.Latest, channel="2/edge", revision="36"
+        snapd["ensure_installed"].assert_called_once_with(
+            "openbao", channel="2/edge", revision="36"
         )
-        openbao_snap.hold.assert_called_once()
-        openbao_snap.stop.assert_called_once()
+        snapd["hold"].assert_called_once_with("openbao")
+        snapd["stop"].assert_called_once_with("openbao")
+
+    def test_given_no_pinned_revision_when_install_then_latest_revision_of_channel_is_installed(
+        self,
+        workload: OpenBaoVMWorkload,
+        snapd: dict[str, MagicMock],
+        service_active: MagicMock,
+        monkeypatch: pytest.MonkeyPatch,
+    ):
+        monkeypatch.setattr("workload_vm.SNAP_REVISION", "")
+        monkeypatch.setattr("workload_vm.SNAP_CHANNEL", "2/stable")
+        monkeypatch.setattr(OpenBaoVMWorkload, "make_dir", MagicMock())
+
+        workload.install()
+
+        snapd["ensure_installed"].assert_called_once_with(
+            "openbao", channel="2/stable", revision=None
+        )
+        snapd["stop"].assert_not_called()
 
     def test_given_snap_error_when_install_then_workload_error_is_raised(
-        self, workload: OpenBaoVMWorkload, openbao_snap: MagicMock, monkeypatch: pytest.MonkeyPatch
+        self,
+        workload: OpenBaoVMWorkload,
+        snapd: dict[str, MagicMock],
+        monkeypatch: pytest.MonkeyPatch,
     ):
         monkeypatch.setattr(OpenBaoVMWorkload, "make_dir", MagicMock())
-        openbao_snap.ensure.side_effect = snap.SnapError("no snapd")
+        snapd["ensure_installed"].side_effect = snap.Error("no snapd")
 
         with pytest.raises(WorkloadError):
             workload.install()
 
 
 class TestService:
-    @pytest.mark.parametrize(
-        "services, running",
-        [
-            ({"server": {"active": True}}, True),
-            ({"server": {"active": False}}, False),
-            ({}, False),
-        ],
-    )
-    def test_when_is_running_then_snap_service_state_is_reported(
+    @pytest.mark.parametrize("returncode, running", [(0, True), (3, False), (4, False)])
+    def test_when_is_running_then_systemd_unit_state_is_reported(
         self,
         workload: OpenBaoVMWorkload,
-        openbao_snap: MagicMock,
-        services: dict,
+        service_active: MagicMock,
+        returncode: int,
         running: bool,
     ):
-        openbao_snap.services = services
+        service_active.return_value.returncode = returncode
 
         assert workload.is_running() is running
+        service_active.assert_called_once_with(
+            ["systemctl", "is-active", "--quiet", "snap.openbao.server.service"], check=False
+        )
 
     def test_when_start_then_server_service_is_started(
-        self, workload: OpenBaoVMWorkload, openbao_snap: MagicMock
+        self, workload: OpenBaoVMWorkload, snapd: dict[str, MagicMock]
     ):
         workload.start()
 
-        openbao_snap.start.assert_called_once_with(services=["server"])
+        snapd["start"].assert_called_once_with("openbao", "server")
 
     @pytest.mark.parametrize("operation", ["start", "stop"])
     def test_given_snap_error_when_start_or_stop_then_workload_error_is_raised(
-        self, workload: OpenBaoVMWorkload, openbao_snap: MagicMock, operation: str
+        self, workload: OpenBaoVMWorkload, snapd: dict[str, MagicMock], operation: str
     ):
-        getattr(openbao_snap, operation).side_effect = snap.SnapError("boom")
+        snapd[operation].side_effect = snap.Error("boom")
 
         with pytest.raises(WorkloadError):
             getattr(workload, operation)()
