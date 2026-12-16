@@ -32,7 +32,5 @@ scale_k8s
 scale_machine
 create_backup
 restore_backup
-upgrade
-upgrade_1.1x_to_2.0
 recover_when_quorum_is_lost
 ```

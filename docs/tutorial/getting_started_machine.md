@@ -34,7 +34,7 @@ juju add-model demo
 Deploy the OpenBao operator:
 
 ```shell
-juju deploy openbao --channel=latest/edge
+juju deploy openbao --channel=2/edge
 ```
 
 Deploying OpenBao will take several minutes, wait for the unit to be in the `blocked/idle` state, awaiting initialisation.
@@ -45,7 +45,7 @@ Model  Controller           Cloud/Region         Version  SLA          Timestamp
 demo   localhost-localhost  localhost/localhost  3.6.28    unsupported  11:41:15-04:00
 
 App    Version  Status   Scale  Charm  Channel    Rev  Exposed  Message
-openbao           blocked      1  openbao  latest/edge  2  no       Please initialize OpenBao or integrate with an auto-unseal provider
+openbao           blocked      1  openbao  2/edge       2  no       Please initialize OpenBao or integrate with an auto-unseal provider
 
 Unit      Workload  Agent  Machine  Public address  Ports  Message
 openbao/0*  blocked   idle   0        10.102.71.106          Please initialize OpenBao or integrate with an auto-unseal provider

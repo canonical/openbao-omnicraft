@@ -9,7 +9,7 @@ Model  Controller           Cloud/Region         Version  SLA          Timestamp
 demo   localhost-localhost  localhost/localhost  3.6.28    unsupported  12:34:35-04:00
 
 App    Version  Status   Scale  Charm  Channel    Rev  Exposed  Message
-openbao           blocked      3  openbao  latest/edge  2   no       Waiting for OpenBao to be unsealed
+openbao           blocked      3  openbao  2/edge       2   no       Waiting for OpenBao to be unsealed
 
 Unit      Workload  Agent  Machine  Public address  Ports  Message
 openbao/0*  active    idle   0        10.191.126.116         
@@ -41,7 +41,7 @@ $ juju status
 demo   localhost-localhost  localhost/localhost  3.6.28   unsupported  12:39:11-04:00
 
 App    Version  Status  Scale  Charm  Channel    Rev  Exposed  Message
-openbao           active      3  openbao  latest/edge  2   No       
+openbao           active      3  openbao  2/edge       2   No       
 
 Unit      Workload  Agent  Machine  Public address  Ports  Message
 openbao/0*  active    idle   0        10.191.126.116         
