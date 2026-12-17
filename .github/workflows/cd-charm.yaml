@@ -184,7 +184,7 @@ jobs:
   integration-test-k8s:
     name: K8s Integration Test (${{ matrix.suite }}, juju ${{ matrix.juju-channel }})
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     continue-on-error: ${{ matrix.juju-channel == '4.0/stable' }}
     strategy:
       fail-fast: false
