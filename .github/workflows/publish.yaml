@@ -32,7 +32,7 @@ jobs:
       charm: ${{ steps.manifest.outputs.charm }}
     steps:
       - name: Checkout squash commit
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Resolve source CI workflow run
         id: resolve
