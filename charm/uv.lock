@@ -4,10 +4,10 @@ requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
-    "(python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and platform_python_implementation != 'PyPy')",
-    "python_full_version < '3.11' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.12' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
+    "(python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and platform_python_implementation != 'PyPy')",
     "(python_full_version == '3.11.*' and platform_python_implementation == 'PyPy') or (python_full_version >= '3.12' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten')",
+    "python_full_version < '3.11' and platform_python_implementation != 'PyPy'",
     "python_full_version < '3.11' and platform_python_implementation == 'PyPy'",
 ]
 
@@ -645,8 +645,8 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
-    "(python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and platform_python_implementation != 'PyPy')",
     "python_full_version >= '3.12' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
+    "(python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and platform_python_implementation != 'PyPy')",
     "(python_full_version == '3.11.*' and platform_python_implementation == 'PyPy') or (python_full_version >= '3.12' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/50/6e/25ddd31de302ac7d4a19d10e1750ac13bbf0ca2a040298b9bb26ca0b2fba/coverage-7.18.0.tar.gz", hash = "sha256:dd7258fab7dbc3bedcc94d6e9d4431408e390f080687b3463dbee3147715867f", size = 1016051, upload-time = "2026-11-29T20:36:44.124Z" }
@@ -966,8 +966,8 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
-    "(python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and platform_python_implementation != 'PyPy')",
     "python_full_version >= '3.12' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
+    "(python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and platform_python_implementation != 'PyPy')",
     "(python_full_version == '3.11.*' and platform_python_implementation == 'PyPy') or (python_full_version >= '3.12' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten')",
 ]
 dependencies = [
@@ -1429,13 +1429,13 @@ requires-dist = [
     { name = "charmlibs-interfaces-tls-certificates", specifier = "~=1.13" },
     { name = "charmlibs-interfaces-vault-kv" },
     { name = "charmlibs-snap", specifier = "~=2.2" },
-    { name = "cosl", specifier = ">=0.0.53" },
+    { name = "cosl", specifier = ">=1.12.1" },
     { name = "cryptography" },
     { name = "jinja2" },
     { name = "jsonschema" },
     { name = "lightkube" },
     { name = "lightkube-models" },
-    { name = "ops", extras = ["tracing"], specifier = ">=3.10.1" },
+    { name = "ops", extras = ["tracing"], specifier = ">=3.11.0" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pyhcl" },
     { name = "pytest-interface-tester" },
@@ -1501,16 +1501,16 @@ wheels = [
 
 [[package]]
 name = "ops"
-version = "3.10.1"
+version = "3.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "pyyaml" },
     { name = "websocket-client" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b0/d1/162c2ae983930c3265d5b71b29d1b52bd1e88f71fde1838147ebbf24937e/ops-3.10.1.tar.gz", hash = "sha256:47b115808a07b947c7c371fab5dd2d0f55b173a294c66130a550925e9c36b93b", size = 445577, upload-time = "2026-12-04T04:20:47.169Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cc/11/9829751c876e170a9b2ec0d031f77556107dc5ba5cfea555b3ec7ff5eb4f/ops-3.11.0.tar.gz", hash = "sha256:0a5b4a28618f1f0c2f568fecde75e97bc2deb0724a0751e1c9bda2eaef53d9f3", size = 470264, upload-time = "2026-12-18T03:30:02.817Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/70/2c/4e8502e7c65a2c6e61110026be2baf7bf20eb2ef4c05d84570c357a9e6d2/ops-3.10.1-py3-none-any.whl", hash = "sha256:0897469b92555ca5aae479559e125fe2dea78c2b091e0c05e2341c7875695ac9", size = 229290, upload-time = "2026-12-04T04:20:43.35Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/50/4d2f228bf8daba6d5f6e07299d7ed9da384a78385e8888040069792c5f50/ops-3.11.0-py3-none-any.whl", hash = "sha256:a74a96e077b88d2b31616d6043036392524c6f9b938064d7b962695cc007b885", size = 234834, upload-time = "2026-12-18T03:29:59.048Z" },
 ]
 
 [package.optional-dependencies]
@@ -1523,21 +1523,21 @@ tracing = [
 
 [[package]]
 name = "ops-scenario"
-version = "8.10.1"
+version = "8.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ops" },
     { name = "pyyaml" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2d/f1/a014f1517974cc7b0dc7426b47c72482e50d895e44d5820e5af15733062f/ops_scenario-8.10.1.tar.gz", hash = "sha256:452119432417d88c67e688083912ae7fc2e51c10d65f84bd4b59cb855617b30b", size = 158488, upload-time = "2026-12-04T04:20:48.752Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/99/ee/7c09ec892e4df044fe4c4c47ca762daba80349ffe37a81bc12283d68fb29/ops_scenario-8.11.0.tar.gz", hash = "sha256:5d84e58039ace98bff6dd4f1c5ed58430f1929bcf4efa106f713b9a5e4402635", size = 184361, upload-time = "2026-12-18T03:30:03.923Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/52/1b/81311ba843cad2cc8bac54ce672241d600f795749a1edc2742fef9f4d877/ops_scenario-8.10.1-py3-none-any.whl", hash = "sha256:beec45682aaca39fc57b79350e7917ca4049c50c82a34473de58710ece63437e", size = 89395, upload-time = "2026-12-04T04:20:44.645Z" },
+    { url = "https://files.pythonhosted.org/packages/90/a8/9c49f70a5dbb80fa9a644b810e8fa0bd0ea83f10784aad0b23657dd1747c/ops_scenario-8.11.0-py3-none-any.whl", hash = "sha256:caef126e57ab709ef85f7ab2f532e2bd30ad6339352b8f435f3c77abc8e4ecd3", size = 103217, upload-time = "2026-12-18T03:30:00.372Z" },
 ]
 
 [[package]]
 name = "ops-tracing"
-version = "3.10.1"
+version = "3.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "opentelemetry-api" },
@@ -1545,9 +1545,9 @@ dependencies = [
     { name = "ops" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e1/c5/0d892911e8127ebc59dab38fd960a3eb413aba9c3d590c4e0a8af444c546/ops_tracing-3.10.1.tar.gz", hash = "sha256:30fec50eeededdc8fdb0b2d9fdc88a0d4e39e43bc46a3dd1f7e909ba7c44744f", size = 34700, upload-time = "2026-12-04T04:20:49.723Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4d/55/4af50bf7a34aa49b5db4e7d8af9110d99b2444be5e66dd9cb04d163df1a9/ops_tracing-3.11.0.tar.gz", hash = "sha256:0da1df30990825662d40ff44c8b76304492c34474564d010cf983334c58c9823", size = 40280, upload-time = "2026-12-18T03:30:05.107Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/94/e3/31936a740c5f39deb7f3b68609022a7c448478ec749e2d409e8c5080b2a5/ops_tracing-3.10.1-py3-none-any.whl", hash = "sha256:ef9380b72b771fe7eaaa419d9a414caab93ea5daeb8ef0907aa66543dbacea6c", size = 33477, upload-time = "2026-12-04T04:20:45.919Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/66/3bd6301bf1359c33dae5f5201fc371e4a0e7c18cb83c9b379d8d72b1f534/ops_tracing-3.11.0-py3-none-any.whl", hash = "sha256:c572109d60ef715555f652aa8af477eda3872fb7decf3431fd6c5fc06649aee5", size = 35648, upload-time = "2026-12-18T03:30:01.615Z" },
 ]
 
 [[package]]
@@ -2093,8 +2093,8 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
-    "(python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and platform_python_implementation != 'PyPy')",
     "python_full_version >= '3.12' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
+    "(python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and platform_python_implementation != 'PyPy')",
     "(python_full_version == '3.11.*' and platform_python_implementation == 'PyPy') or (python_full_version >= '3.12' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/68/3bd46b8a5e01d3c2ebdf9c5e9497912e3fe0cde02bac21a7130ca866e403/rpds_py-2026.9.1.tar.gz", hash = "sha256:4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12", size = 63948, upload-time = "2026-10-04T16:32:36.469Z" }
