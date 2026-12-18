@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.10"
 
 dependencies = [
-    "ops[tracing]>=3.10.1",
+    "ops[tracing]>=3.11.0",
     "boto3",
     # imported at runtime by common/openbao_s3.py
     "boto3-stubs[s3]",
@@ -20,7 +20,7 @@ dependencies = [
     # via ingress_per_unit
     "jsonschema",
     # via cos_agent, grafana_dashboard, loki_push_api and prometheus_scrape
-    "cosl>=0.0.53",
+    "cosl>=1.12.1",
     # via tls_certificates
     "cryptography",
     # via common/openbao_autounseal
