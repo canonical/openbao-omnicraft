@@ -22,10 +22,10 @@ jobs:
       rock-ci: ${{ steps.changes.outputs.rock-ci }}
       charm-ci: ${{ steps.changes.outputs.charm-ci }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Detect modified subfolders
         id: changes
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         with:
           # snap/rock/charm: source changes, recorded in the release manifest and published.
           # *-ci: also include the workflows building them, so CI changes are tested
